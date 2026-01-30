@@ -1,0 +1,144 @@
+{
+  "name": "GerarQuestoesEnem",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "gerador-enem",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -672,
+        0
+      ],
+      "id": "7827e2f1-f4af-411c-8ec1-88cc85fc1088",
+      "name": "Webhook",
+      "webhookId": "865cc296-90c7-4d69-986c-625e991b54c5"
+    },
+    {
+      "parameters": {
+        "options": {
+          "maxOutputTokens": 4096,
+          "temperature": 0.5
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -432,
+        208
+      ],
+      "id": "f958fb65-a86a-4194-af89-d83870ba2f58",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "36MokB0b8IZwsj52",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Você é um gerador de simulados do ENEM.\nO usuário pediu EXATAMENTE {{ $json.body.qtd }} questões sobre \"{{ $json.body.tema }}\".\n\n--- DADOS DE ENTRADA ---\nExemplos de Estilo (APENAS PARA LEITURA, NÃO IMITE A QUANTIDADE):\n{{ JSON.stringify($json.body.exemplos) }}\n\n--- SUA TAREFA ---\n1. Ignore a quantidade de questões dos exemplos.\n2. Gere uma LISTA JSON com {{ $json.body.qtd }} itens.\n3. Se o usuário pediu 3, você DEVE entregar 3 blocos de questões.\n\n--- ESTRUTURA OBRIGATÓRIA DO JSON (Copie esta estrutura {{ $json.body.qtd }} vezes) ---\n[\n  { \"id\": 1, \"enunciado\": \"...\", \"alternativas\": {...}, \"gabarito\": \"...\", \"justificativa\": \"...\" },\n  { \"id\": 2, \"enunciado\": \"...\", \"alternativas\": {...}, \"gabarito\": \"...\", \"justificativa\": \"...\" },\n  ... repita até completar {{ $json.body.qtd }} questões ...\n]",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        -432,
+        0
+      ],
+      "id": "5b8d86e1-8d59-4fd4-b2cc-acd60dee01a8",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Pega o texto gerado pela IA\nconst text = items[0].json.text;\n\n// Remove formatações de markdown (aquelas crases ```json)\nconst cleanText = text.replace(/```json/g, \"\").replace(/```/g, \"\").trim();\n\n// Converte texto em JSON real\ntry {\n  return JSON.parse(cleanText);\n} catch (error) {\n  return [\n    {\n      json: {\n        error: \"Falha ao converter JSON\",\n        raw: text\n      }\n    }\n  ];\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -112,
+        0
+      ],
+      "id": "35df2855-67e7-4de8-918c-6b6350e5a59f",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        112,
+        0
+      ],
+      "id": "7c6b464e-c2d6-440e-b672-1b336cfce556",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "c9bff91e-2b35-4821-b8e5-3c27305781b4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7e46b9616be71486aa8c57f6f16fa9a2d89785dfc5d8d2067180f42b4d20f60b"
+  },
+  "id": "GzvMaZ127PKNj5hjnoyC4",
+  "tags": []
+}
