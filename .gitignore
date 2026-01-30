@@ -1,0 +1,17 @@
+# Ignorar ambiente virtual
+.venv/
+venv/
+
+# Ignorar arquivos compilados do Python
+__pycache__/
+*.pyc
+
+# Ignorar arquivos gerados (Excel)
+*.xlsx
+
+# Ignorar arquivos de sistema
+.DS_Store
+
+# Opcional: Se o banco de dados for gigante, ignore ele também.
+# Se for pequeno e essencial pro projeto rodar, pode deixar sem essa linha.
+# *.db

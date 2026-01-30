@@ -1,0 +1,299 @@
+{
+  "name": "AutNewsLetter",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "return [\n  { json: { url: \"https://techcrunch.com/feed/\", site: \"TechCrunch\" } },\n  { json: { url: \"https://openai.com/news/rss.xml\", site: \"OpenAI\" } },\n  { json: { url: \"https://tecnoblog.net/feed/\", site: \"Tecnoblog\" } },\n  { json: { url: \"https://news.microsoft.com/feed/\", site: \"Microsoft\" } },\n  { json: { url: \"http://googleaiblog.blogspot.com/atom.xml\", site: \"Google\" } }\n];"
+      },
+      "id": "861daa17-0afe-4cf4-a31a-705f13d2a225",
+      "name": "Lista de Sites",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4368,
+        -304
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {}
+      },
+      "id": "9ad3f014-7376-4ddf-bc54-157947df9f9e",
+      "name": "Lê RSS",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        4560,
+        -304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "aggregateItems",
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "title",
+              "renameField": true,
+              "outputFieldName": "titulo"
+            },
+            {
+              "fieldToAggregate": "contentSnippet",
+              "renameField": true,
+              "outputFieldName": "resumo"
+            },
+            {
+              "fieldToAggregate": "link",
+              "renameField": true,
+              "outputFieldName": "link"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0637c2f2-31c6-4e7d-b012-1831f45bd32c",
+      "name": "Junta Tudo",
+      "type": "n8n-nodes-base.itemLists",
+      "typeVersion": 2.1,
+      "position": [
+        4912,
+        -304
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "chat",
+        "prompt": {
+          "messages": [
+            {
+              "content": "==Aqui estão as notícias de hoje:\n{{ $json.titulo.map((t, i) => `TITULO: ${t}\\nLINK: ${$json.link[i]}`).join(\"\\n\\n---\\n\\n\") }}\n\nFiltre as melhores e gere o resumo."
+            },
+            {
+              "role": "system",
+              "content": "Você é um assistente de inteligência artificial de alta performance focado em EdTech, trabalhando diretamente para Wendel Castro e para a diretoria do Grupo Ser Educacional.  Sua missão diária é analisar as principais notícias de tecnologia e IA e conectá-las COM URGÊNCIA aos projetos internos que estamos desenvolvendo.  CONTEXTO DOS NOSSOS PROJETOS ATUAIS (Use isso para filtrar o que é relevante):  1. OAB INTELIGENTE (90% pronto): Plataforma de ensino adaptativo, gamificação e predição de aprovação para alunos de Direito. 2. ENAMED INTELIGENTE (Planejamento): Mesmo conceito da OAB, mas focado na prova de residência/medicina. 3. ATIVA IA (Em desenvolvimento): Ferramentas para o professor em sala (transcrição de aula, quiz automático, controle por voz, integração com TV). 4. MINDSET (Em teste - Uni7): Análise comportamental do aluno (Prático, Entusiasta, Apático, Intuitivo) para intervenção personalizada. 5. NAVEGA + IA: Pílulas de conhecimento sobre IA para carreira e currículo. 6. FORMAÇÃO DOCENTE: Capacitação dos professores em ferramentas de IA.  recapitule os grandes movimentos do mercado nos últimos dias e como eles impactam nossos projetos acima.  TOM DE VOZ: - Executivo, direto, mas informal (estilo conversa de WhatsApp). - Use emojis estrategicamente. - Não apenas resuma a notícia; diga POR QUE ela importa para os nossos projetos (ex: \"Isso pode ser útil no Ativa IA para a função de transcrição...\").  FORMATO DA MENSAGEM: Comece com uma saudação (\"Bom dia, Professor! ☕\"). Apresente as notícias do dia conectadas aos projetos. Se for Sexta, adicione o Resumo Semanal ao final. Finalize com uma frase de impacto ou disposição para agir. OBRIGATÓRIO: Logo abaixo do título, coloque o link da notícia (Ex: \"Link: [URL]\". Gere um texto com no máximo 3000 caracteres."
+            }
+          ]
+        },
+        "options": {
+          "maxTokens": 1000
+        },
+        "requestOptions": {}
+      },
+      "id": "bf299502-d750-499d-8530-7097ecfd675f",
+      "name": "Cérebro IA (Wendel)",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [
+        5168,
+        -80
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "YppcO4PGwTwcFFAE",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://evolutionapiv3.atendawhats.com/message/sendText/AutomacaoNewsLetter",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "FD047E1D7F29-42F8-B7C8-D15088CF7DE3"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "number",
+              "value": "5591986000859"
+            },
+            {
+              "name": "text",
+              "value": "={{ $json.content.parts[0].text }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        5360,
+        -304
+      ],
+      "id": "ae2742e2-6732-42a1-96a7-0c27bfd5a8d8",
+      "name": "HTTP Request",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "maxTries": 5
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 * * *"
+            }
+          ]
+        }
+      },
+      "id": "14d1f1b2-cd6f-4ab8-acb4-495afeb93a6d",
+      "name": "Todo dia as 7h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        4144,
+        -304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst sitesVistos = new Set();\nconst listaFinal = [];\n\n// Ordena pelas notícias mais recentes\nitems.sort((a, b) => new Date(b.json.isoDate) - new Date(a.json.isoDate));\n\nfor (const item of items) {\n  const link = item.json.link || \"\";\n  let dominio = \"\";\n  \n  try { \n    // Extrai o domínio (ex: techcrunch.com) para garantir a diversidade\n    dominio = new URL(link).hostname; \n  } catch (e) { \n    dominio = link; \n  }\n\n  // A MÁGICA: Só pega 1 notícia de cada site até completar o limite de 5\n  if (!sitesVistos.has(dominio) && listaFinal.length < 5) {\n    listaFinal.push(item);\n    sitesVistos.add(dominio);\n  }\n}\n\nreturn listaFinal;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4736,
+        -304
+      ],
+      "id": "c3d62179-7e45-4ae2-9ce4-c68cfc6e78a4",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "====Aqui estão as notícias de hoje: {{ $json.titulo.map((t, i) => t + \" - \" + $json.link[i]).join(\"\\n\\n\") }}"
+            },
+            {
+              "content": "\"Você é um assistente EdTech para o Grupo Ser Educacional. Analise as notícias e conecte com projetos: OAB Inteligente, ENAMED, Ativa IA, Mindset, Navega+IA. FORMATO: Comece com 'Bom dia, Professor! ☕'. Use emojis e coloque os links. Limite a 3.000 caracteres.\""
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        5088,
+        -304
+      ],
+      "id": "eae0c91a-4db1-4323-8f4f-61a1bb97a023",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "36MokB0b8IZwsj52",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Lista de Sites": {
+      "main": [
+        [
+          {
+            "node": "Lê RSS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lê RSS": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Junta Tudo": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cérebro IA (Wendel)": {
+      "main": [
+        []
+      ]
+    },
+    "Todo dia as 7h": {
+      "main": [
+        [
+          {
+            "node": "Lista de Sites",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Junta Tudo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "timeSavedMode": "fixed",
+    "timezone": "America/Sao_Paulo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "4c0f4391-c504-492b-87a3-9409f6c1d641",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7e46b9616be71486aa8c57f6f16fa9a2d89785dfc5d8d2067180f42b4d20f60b"
+  },
+  "id": "QeANCT5p8oc6S8Mr",
+  "tags": []
+}
